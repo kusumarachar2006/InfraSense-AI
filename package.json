@@ -1,0 +1,12 @@
+{
+  "name": "infrasense-ai-workspace",
+  "version": "1.0.0",
+  "description": "Root workspace workspace helper for running InfraSense AI full stack",
+  "scripts": {
+    "backend": "npm --prefix backend start",
+    "frontend": "npm --prefix frontend run dev",
+    "init-db": "npm --prefix backend run init-db",
+    "install-all": "npm install --prefix backend && npm install --prefix frontend"
+  },
+  "private": true
+}
