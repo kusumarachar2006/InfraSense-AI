@@ -8,6 +8,18 @@ This repository hosts the complete consolidated codebase, migrating from direct 
 
 ---
 
+## 🚀 One-Click Cloud Deployment
+
+You can deploy the entire stack instantly using these automated badges:
+
+### 1. Frontend (React/Vite)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkusumarachar2006%2FInfraSense-AI&root-directory=frontend&env=VITE_USE_MYSQL,VITE_API_URL)
+
+### 2. Backend & MySQL Database (Railway)
+[![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/new?template=https%3A%2F%2Fgithub.com%2Fkusumarachar2006%2FInfraSense-AI)
+
+---
+
 ## 🏗️ Repository Architecture
 
 The project is structured into modular layers:
