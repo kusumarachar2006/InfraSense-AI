@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { api, useMySQL } from "../config/api";
 import { useAuth } from "./AuthContext";
 
@@ -240,9 +240,12 @@ export const SystemProvider = ({ children }) => {
   // Fetch initial data from MySQL Backend or LocalStorage on mount
   const syncSystemData = async () => {
     if (useMySQL) {
+      if (!user || !localStorage.getItem("infrasense_token")) {
+        return;
+      }
       try {
         const metricsData = await api.get("/metrics");
-        if (metricsData && metricsData.length > 0) {
+        if (Array.isArray(metricsData) && metricsData.length > 0) {
           const mappedMetrics = {};
           metricsData.forEach(row => {
             mappedMetrics[row.sector] = {
@@ -263,7 +266,7 @@ export const SystemProvider = ({ children }) => {
         }
 
         const alertsData = await api.get("/alerts");
-        if (alertsData) {
+        if (Array.isArray(alertsData)) {
           const mappedAlerts = alertsData.map(a => ({
             id: a.id,
             idCode: a.id_code,
@@ -278,7 +281,7 @@ export const SystemProvider = ({ children }) => {
         }
 
         const profilesData = await api.get("/users");
-        if (profilesData) {
+        if (Array.isArray(profilesData)) {
           const mappedProfiles = profilesData.map(p => ({
             uid: p.uid,
             displayName: p.displayName,
@@ -523,7 +526,7 @@ export const SystemProvider = ({ children }) => {
       try {
         const sectorMetrics = metrics[sector];
         if (sectorMetrics) {
-          api.put(`/metrics/${sector}`, {
+          api.put(`/metrics/${encodeURIComponent(sector)}`, {
             total_devices: sectorMetrics.totalDevices + 1,
             active_systems: sectorMetrics.activeSystems + 1
           });
@@ -584,7 +587,7 @@ export const SystemProvider = ({ children }) => {
           const nextAnomalies = Math.max(0, currentSectorMetrics.detectedAnomalies - 1);
           const nextRisk = Math.max(5, currentSectorMetrics.aiRiskScore - (targetAlert.type === "critical" ? 8 : 4));
 
-          await api.put(`/metrics/${sector}`, {
+          await api.put(`/metrics/${encodeURIComponent(sector)}`, {
             detected_anomalies: nextAnomalies,
             ai_risk_score: nextRisk
           });
@@ -648,7 +651,7 @@ export const SystemProvider = ({ children }) => {
 
     if (useMySQL) {
       try {
-        await api.post("/alerts", {
+        const created = await api.post("/alerts", {
           id_code: idCode,
           sector,
           system,
@@ -657,12 +660,16 @@ export const SystemProvider = ({ children }) => {
           status: "active"
         });
 
+        if (created && created.id) {
+          setAlerts(prev => prev.map(a => (a.id === newAlert.id ? { ...a, id: created.id } : a)));
+        }
+
         const currentSectorMetrics = metrics[sector];
         if (currentSectorMetrics) {
           const nextAnomalies = currentSectorMetrics.detectedAnomalies + 1;
           const nextRisk = Math.min(95, currentSectorMetrics.aiRiskScore + (type === "critical" ? 15 : 6));
           
-          await api.put(`/metrics/${sector}`, {
+          await api.put(`/metrics/${encodeURIComponent(sector)}`, {
             detected_anomalies: nextAnomalies,
             ai_risk_score: nextRisk
           });
@@ -725,7 +732,7 @@ export const SystemProvider = ({ children }) => {
     setAllUsers(mockUsers);
   };
 
-  const updateSectorMetrics = (sector, updatedData) => {
+  const updateSectorMetrics = useCallback((sector, updatedData) => {
     setMetrics(prev => {
       const updated = {
         ...prev,
@@ -739,7 +746,7 @@ export const SystemProvider = ({ children }) => {
       }
       return updated;
     });
-  };
+  }, []);
 
   return (
     <SystemContext.Provider value={{

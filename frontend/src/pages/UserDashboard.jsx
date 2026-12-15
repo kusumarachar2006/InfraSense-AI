@@ -1497,7 +1497,10 @@ const UserDashboard = () => {
     return null;
   };
 
-  const currentMlRow = isMLActive ? predictTrainedModel(currentRawRow) : null;
+  const currentMlRow = useMemo(
+    () => (isMLActive ? predictTrainedModel(currentRawRow) : null),
+    [isMLActive, currentRawRow, isInstitutional, isResidential, isHospital, activeSector, industrialDomain]
+  );
 
   // Telemetry stream interval ticker
   useEffect(() => {
@@ -1510,6 +1513,11 @@ const UserDashboard = () => {
 
     return () => clearInterval(interval);
   }, [isMLActive, isPlaying, playbackSpeed, testModule, activeSector]);
+
+  // Reset ML history when switching sectors
+  useEffect(() => {
+    setMlHistory([]);
+  }, [activeSector]);
 
   // Handle telemetry history array scrolling
   useEffect(() => {
@@ -1574,7 +1582,7 @@ const UserDashboard = () => {
       voltage: isResidential ? 240 : currentMlRow.chilled_water,
       chartData: mlHistory
     });
-  }, [mlHistory, currentMlRow, activeSector, devices, isMLActive, isResidential]);
+  }, [mlHistory, currentMlRow, activeSector, devices, isMLActive, isResidential, updateSectorMetrics]);
 
   // Reset isStreaming flag when leaving ML streaming mode or unmounting
   useEffect(() => {
@@ -3355,7 +3363,7 @@ const UserDashboard = () => {
                 {/* 8 Glowing KPI Cards */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   {[
-                    { title: t("Active Telemetry Nodes", "सक्रिय टेलीमेट्री नोड्स", "ಸಕ್ರಿಯ ಟೆಲಿಮೆಟ್ರಿ ಸಾಧನಗಳು"), value: sectorData.telemetryNodes, desc: t("Ventilators & Cardiac nodes", "वेंटिलेटर और कार्डिएक नोड्स", "ವೆಂಟಿಲೇಟರ್ ಮತ್ತು ಹೃದಯ ಬಡಿತ ಸಾಧನಗಳು"), icon: Activity, color: "text-emerald-400" },
+                    { title: t("Active Telemetry Nodes", "सक्रिय टेलीमेट्री नोड्स", "ಸಕ್ರಿಯ ಟೆಲಿಮೆಟ್ರಿ ಸಾಧನಗಳು"), value: `${sectorData.activeSystems} / ${sectorData.totalDevices}`, desc: t("Ventilators & Cardiac nodes", "वेंटिलेटर और कार्डिएक नोड्स", "ವೆಂಟಿಲೇಟರ್ ಮತ್ತು ಹೃದಯ ಬಡಿತ ಸಾಧನಗಳು"), icon: Activity, color: "text-emerald-400" },
                     { title: t("AI Risk Level Score", "एआई जोखिम स्तर स्कोर", "ಎಐ ಅಪಾಯದ ಪ್ರಮಾಣ"), value: `${sectorData.aiRiskScore}% Risk`, desc: t("ICU escalation probability", "आईसीयू ट्रांसफर संभावना", "ಐಸಿಯು ತುರ್ತು ವರ್ಗಾವಣೆ ಸಂಭವನೀಯತೆ"), icon: Brain, color: sectorData.aiRiskScore > 70 ? "text-rose-400 animate-pulse font-bold" : sectorData.aiRiskScore > 40 ? "text-amber-400" : "text-neon-cyan" },
                     { title: t("Hospital Resource Load", "अस्पताल संसाधन लोड", "ಆಸ್ಪತ್ರೆ ಸಂಪನ್ಮೂಲ ಬಳಕೆ"), value: `${Math.round(currentMlRow?.hospitalOverloadProb || 63)}% Load`, desc: t("Staffing & Ward capacity index", "स्टाफ और वार्ड क्षमता सूचकांक", "ಸಿಬ್ಬಂದಿ ಮತ್ತು ಬೆಡ್ ಬಳಕೆ ಸೂಚ್ಯಂಕ"), icon: Sliders, color: "text-teal-400" },
                     { title: t("Medical Anomalies Flagged", "विसंगतियां चिह्नित", "ಖಂಡಿಸಿದ ಅಸಂಗತತೆಗಳು"), value: sectorData.detectedAnomalies, desc: t("Active alarms in critical care", "गंभीर देखभाल में सक्रिय अलार्म", "ಸಕ್ರಿಯ ತುರ್ತು ಎಚ್ಚರಿಕೆಗಳು"), icon: ShieldAlert, color: sectorData.detectedAnomalies > 0 ? "text-rose-400 animate-pulse font-bold" : "text-gray-400" },
